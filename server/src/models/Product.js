@@ -6,12 +6,16 @@ const productSchema = new mongoose.Schema(
             type: String,
             required: true,
             trim: true,
+            minlength: 3,
+            maxlength: 100,
         },
 
         description: {
             type: String,
             required: true,
             trim: true,
+            minlength: 3,
+            maxlength: 2000,
         },
 
         category: {
@@ -32,10 +36,30 @@ const productSchema = new mongoose.Schema(
             required: function () {
                 return this.pricingType === 'fixed';
             },
+            validate: {
+                validator: function (value) {
+                    return this.pricingType === 'fixed' || value === undefined;
+                },
+                message:
+                    'Los productos a cotizar no deben tener un precio fijo',
+            },
         },
 
         images: {
-            type: [String],
+            type: [
+                {
+                    url: {
+                        type: String,
+                        required: true,
+                        trim: true,
+                    },
+                    publicId: {
+                        type: String,
+                        required: true,
+                        trim: true,
+                    },
+                },
+            ],
             default: [],
         },
 

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
-
+import { uploadImage } from '../services/cloudinary.service.js';
 // Obtener productos activos
 export const getProducts = async (req, res) => {
     try {
@@ -136,32 +136,21 @@ export const createProduct = async (req, res) => {
             category,
             pricingType = 'quote',
             price,
-            images = [],
         } = req.body;
 
         // Validar campos obligatorios
         if (
             typeof name !== 'string' ||
-            !name.trim() ||
+            name.trim().length < 3 ||
+            name.trim().length > 100 ||
             typeof description !== 'string' ||
-            !description.trim() ||
+            description.trim().length < 3 ||
+            description.trim().length > 2000 ||
             !category
         ) {
             return res.status(400).json({
                 message:
-                    'Nombre, descripción y categoría son obligatorios y deben ser válidos',
-            });
-        }
-
-        // Validar imágenes
-        if (
-            !Array.isArray(images) ||
-            !images.every(
-                (image) => typeof image === 'string' && image.trim().length > 0,
-            )
-        ) {
-            return res.status(400).json({
-                message: 'Las imágenes deben ser una lista de URLs válidas',
+                    'El nombre debe tener entre 3 y 100 caracteres y la descripción entre 3 y 2000 caracteres. La categoría es obligatoria',
             });
         }
 
@@ -219,6 +208,14 @@ export const createProduct = async (req, res) => {
             });
         }
 
+        // Obtener imágenes recibidas por Multer
+        const files = req.files || [];
+
+        // Subir imágenes a Cloudinary
+        const uploadedImages = await Promise.all(
+            files.map((file) => uploadImage(file.buffer)),
+        );
+
         // Crear producto
         const product = await Product.create({
             name: name.trim(),
@@ -226,7 +223,7 @@ export const createProduct = async (req, res) => {
             category,
             pricingType,
             ...(pricingType === 'fixed' ? { price: Number(price) } : {}),
-            images: images.map((image) => image.trim()),
+            images: uploadedImages,
         });
 
         return res.status(201).json({
@@ -254,8 +251,7 @@ export const updateProduct = async (req, res) => {
             });
         }
 
-        const { name, description, category, pricingType, price, images } =
-            req.body;
+        const { name, description, category, pricingType, price } = req.body;
 
         // Buscar el producto
         const product = await Product.findById(id);
@@ -268,10 +264,13 @@ export const updateProduct = async (req, res) => {
 
         // Validar nombre
         if (name !== undefined) {
-            if (typeof name !== 'string' || !name.trim()) {
+            if (
+                typeof name !== 'string' ||
+                name.trim().length < 3 ||
+                name.trim().length > 100
+            ) {
                 return res.status(400).json({
-                    message:
-                        'El nombre debe ser un texto y no puede estar vacío',
+                    message: 'El nombre debe tener entre 3 y 100 caracteres',
                 });
             }
 
@@ -280,10 +279,14 @@ export const updateProduct = async (req, res) => {
 
         // Validar descripción
         if (description !== undefined) {
-            if (typeof description !== 'string' || !description.trim()) {
+            if (
+                typeof description !== 'string' ||
+                description.trim().length < 3 ||
+                description.trim().length > 2000
+            ) {
                 return res.status(400).json({
                     message:
-                        'La descripción debe ser un texto y no puede estar vacía',
+                        'La descripción debe tener entre 3 y 2000 caracteres',
                 });
             }
 
@@ -312,17 +315,6 @@ export const updateProduct = async (req, res) => {
             product.category = category;
         }
 
-        // Validar imágenes
-        if (images !== undefined) {
-            if (!Array.isArray(images)) {
-                return res.status(400).json({
-                    message: 'Las imágenes deben enviarse en formato de lista',
-                });
-            }
-
-            product.images = images;
-        }
-
         // Validar tipo de precio
         if (pricingType !== undefined) {
             if (!['fixed', 'quote'].includes(pricingType)) {
@@ -348,7 +340,8 @@ export const updateProduct = async (req, res) => {
             if (price !== undefined) {
                 if (
                     price === null ||
-                    price === '' ||
+                    (typeof price !== 'number' && typeof price !== 'string') ||
+                    (typeof price === 'string' && !price.trim()) ||
                     !Number.isFinite(Number(price)) ||
                     Number(price) < 0
                 ) {
@@ -366,6 +359,24 @@ export const updateProduct = async (req, res) => {
                 });
             }
         }
+
+        // Obtener imágenes nuevas
+        const files = req.files || [];
+
+        // Comprobar que no se supere el máximo de 5 imágenes
+        if (product.images.length + files.length > 5) {
+            return res.status(400).json({
+                message: 'Un producto puede tener un máximo de 5 imágenes',
+            });
+        }
+
+        // Subir imágenes nuevas a Cloudinary
+        const uploadedImages = await Promise.all(
+            files.map((file) => uploadImage(file.buffer)),
+        );
+
+        // Agregar las imágenes nuevas sin eliminar las anteriores
+        product.images.push(...uploadedImages);
 
         // Guardar cambios
         await product.save();
@@ -396,6 +407,12 @@ export const deleteProduct = async (req, res) => {
 
         const product = await Product.findById(id);
 
+        if (!product) {
+            return res.status(404).json({
+                message: 'Producto no encontrado',
+            });
+        }
+
         if (!product.isActive) {
             return res.status(400).json({
                 message: 'El producto ya está desactivado',
@@ -405,12 +422,6 @@ export const deleteProduct = async (req, res) => {
         product.isActive = false;
 
         await product.save();
-
-        if (!product) {
-            return res.status(404).json({
-                message: 'Producto no encontrado',
-            });
-        }
 
         return res.status(200).json({
             message: 'Producto desactivado correctamente',
@@ -449,6 +460,18 @@ export const activateProduct = async (req, res) => {
         if (product.isActive) {
             return res.status(400).json({
                 message: 'El producto ya está activo',
+            });
+        }
+        // Comprobar que la categoría exista y esté activa
+        const existingCategory = await Category.findOne({
+            _id: product.category,
+            isActive: true,
+        });
+
+        if (!existingCategory) {
+            return res.status(400).json({
+                message:
+                    'No se puede reactivar el producto porque su categoría no existe o está desactivada',
             });
         }
 

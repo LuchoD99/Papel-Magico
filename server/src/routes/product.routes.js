@@ -14,19 +14,34 @@ import {
     authorizeRoles,
 } from '../middlewares/auth.middleware.js';
 
+import upload from '../middlewares/upload.middleware.js';
+
 const router = Router();
 
 // Obtener productos (público)
 router.get('/', getProducts);
 
 // Crear productos (solo administradores)
-router.post('/', authenticate, authorizeRoles('admin'), createProduct);
+router.post(
+    '/',
+    authenticate,
+    authorizeRoles('admin'),
+    upload.array('images', 5),
+    createProduct,
+);
 
 // Editar producto (solo administradores)
-router.put('/:id', authenticate, authorizeRoles('admin'), updateProduct);
+router.put(
+    '/:id',
+    authenticate,
+    authorizeRoles('admin'),
+    upload.array('images', 5),
+    updateProduct,
+);
 
 // Eliminar producto (solo administradores)
 router.delete('/:id', authenticate, authorizeRoles('admin'), deleteProduct);
+
 // Reactivar producto (solo administradores)
 router.patch(
     '/:id/activate',
@@ -34,6 +49,8 @@ router.patch(
     authorizeRoles('admin'),
     activateProduct,
 );
+
 // Obtener todos los productos (panel de administración)
 router.get('/admin', authenticate, authorizeRoles('admin'), getAllProducts);
+
 export default router;
