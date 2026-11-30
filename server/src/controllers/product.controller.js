@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
-import { uploadImage } from '../services/cloudinary.service.js';
+import { uploadImage, deleteImage } from '../services/cloudinary.service.js';
 // Obtener productos activos
 export const getProducts = async (req, res) => {
     try {
@@ -129,6 +129,11 @@ export const getAllProducts = async (req, res) => {
 // Crear producto
 
 export const createProduct = async (req, res) => {
+    // Registrar las imágenes subidas para poder limpiarlas
+    // si falla la creación del producto.
+    let uploadedImages = [];
+    let productCreated = false;
+
     try {
         const {
             name,
@@ -211,10 +216,12 @@ export const createProduct = async (req, res) => {
         // Obtener imágenes recibidas por Multer
         const files = req.files || [];
 
-        // Subir imágenes a Cloudinary
-        const uploadedImages = await Promise.all(
-            files.map((file) => uploadImage(file.buffer)),
-        );
+        // Subir imágenes a Cloudinary de forma individual
+        // para registrar cada subida exitosa.
+        for (const file of files) {
+            const uploadedImage = await uploadImage(file.buffer);
+            uploadedImages.push(uploadedImage);
+        }
 
         // Crear producto
         const product = await Product.create({
@@ -226,12 +233,33 @@ export const createProduct = async (req, res) => {
             images: uploadedImages,
         });
 
+        productCreated = true;
+
         return res.status(201).json({
             message: 'Producto creado correctamente',
             product,
         });
     } catch (error) {
         console.error('Error al crear producto:', error);
+
+        // Si no se creó el producto, limpiar las imágenes de Cloudinary
+        if (!productCreated && uploadedImages.length > 0) {
+            const cleanupResults = await Promise.allSettled(
+                uploadedImages.map((image) => deleteImage(image.publicId)),
+            );
+
+            const cleanupFailures = cleanupResults.filter(
+                (result) =>
+                    result.status === 'rejected' ||
+                    !['ok', 'not found'].includes(result.value?.result),
+            );
+
+            if (cleanupFailures.length > 0) {
+                console.error(
+                    'No se pudieron limpiar algunas imágenes de Cloudinary',
+                );
+            }
+        }
 
         return res.status(500).json({
             message: 'Error al crear el producto',
@@ -242,6 +270,11 @@ export const createProduct = async (req, res) => {
 // Editar producto
 
 export const updateProduct = async (req, res) => {
+    // Seguimiento de las imágenes nuevas para poder limpiarlas
+    // si ocurre un error antes de guardar el producto.
+    let uploadedImages = [];
+    let productSaved = false;
+
     try {
         const { id } = req.params;
 
@@ -251,7 +284,14 @@ export const updateProduct = async (req, res) => {
             });
         }
 
-        const { name, description, category, pricingType, price } = req.body;
+        const {
+            name,
+            description,
+            category,
+            pricingType,
+            price,
+            imagesToDelete,
+        } = req.body;
 
         // Buscar el producto
         const product = await Product.findById(id);
@@ -360,33 +400,141 @@ export const updateProduct = async (req, res) => {
             }
         }
 
+        // Normalizar las imágenes que se quieren eliminar
+        let imagesToDeleteArray = [];
+
+        if (imagesToDelete !== undefined) {
+            try {
+                imagesToDeleteArray =
+                    typeof imagesToDelete === 'string'
+                        ? JSON.parse(imagesToDelete)
+                        : imagesToDelete;
+            } catch {
+                return res.status(400).json({
+                    message:
+                        'El formato de las imágenes a eliminar no es válido',
+                });
+            }
+
+            if (
+                !Array.isArray(imagesToDeleteArray) ||
+                !imagesToDeleteArray.every(
+                    (publicId) =>
+                        typeof publicId === 'string' &&
+                        publicId.trim().length > 0,
+                )
+            ) {
+                return res.status(400).json({
+                    message:
+                        'Las imágenes a eliminar deben ser una lista de publicId válidos',
+                });
+            }
+
+            // Evitar publicId duplicados
+            if (
+                new Set(imagesToDeleteArray).size !== imagesToDeleteArray.length
+            ) {
+                return res.status(400).json({
+                    message: 'No se pueden repetir imágenes para eliminar',
+                });
+            }
+        }
+
+        // Comprobar que las imágenes pertenezcan al producto
+        const existingPublicIds = product.images.map((image) => image.publicId);
+
+        const imagesToDeleteSet = new Set(imagesToDeleteArray);
+
+        if (
+            imagesToDeleteArray.some(
+                (publicId) => !existingPublicIds.includes(publicId),
+            )
+        ) {
+            return res.status(400).json({
+                message: 'Una o más imágenes no pertenecen a este producto',
+            });
+        }
+
         // Obtener imágenes nuevas
         const files = req.files || [];
 
-        // Comprobar que no se supere el máximo de 5 imágenes
-        if (product.images.length + files.length > 5) {
+        // Calcular la cantidad final de imágenes
+        const remainingImagesCount =
+            product.images.length - imagesToDeleteSet.size;
+
+        if (remainingImagesCount + files.length > 5) {
             return res.status(400).json({
                 message: 'Un producto puede tener un máximo de 5 imágenes',
             });
         }
 
-        // Subir imágenes nuevas a Cloudinary
-        const uploadedImages = await Promise.all(
-            files.map((file) => uploadImage(file.buffer)),
+        // Identificar las imágenes que se van a eliminar
+        const imagesToDeleteObjects = product.images.filter((image) =>
+            imagesToDeleteSet.has(image.publicId),
         );
 
-        // Agregar las imágenes nuevas sin eliminar las anteriores
+        // Subir imágenes nuevas a Cloudinary
+        // Se utiliza un bucle para registrar cada subida exitosa.
+        for (const file of files) {
+            const uploadedImage = await uploadImage(file.buffer);
+            uploadedImages.push(uploadedImage);
+        }
+
+        // Quitar las imágenes seleccionadas
+        product.images = product.images.filter(
+            (image) => !imagesToDeleteSet.has(image.publicId),
+        );
+
+        // Agregar imágenes nuevas
         product.images.push(...uploadedImages);
 
-        // Guardar cambios
+        // Guardar cambios en MongoDB
         await product.save();
+
+        productSaved = true;
+
+        // Eliminar imágenes anteriores de Cloudinary
+        const deletionResults = await Promise.allSettled(
+            imagesToDeleteObjects.map((image) => deleteImage(image.publicId)),
+        );
+
+        // Identificar eliminaciones fallidas
+        const failedDeletions = deletionResults.filter(
+            (result) =>
+                result.status === 'rejected' ||
+                !['ok', 'not found'].includes(result.value?.result),
+        );
 
         return res.status(200).json({
             message: 'Producto actualizado correctamente',
             product,
+            ...(failedDeletions.length > 0 && {
+                warning:
+                    'El producto se actualizó, pero algunas imágenes no pudieron eliminarse de Cloudinary',
+            }),
         });
     } catch (error) {
         console.error('Error al actualizar producto:', error);
+
+        // Si MongoDB todavía no guardó el producto,
+        // limpiar las imágenes nuevas que se subieron.
+        if (!productSaved && uploadedImages.length > 0) {
+            const cleanupResults = await Promise.allSettled(
+                uploadedImages.map((image) => deleteImage(image.publicId)),
+            );
+
+            const cleanupFailures = cleanupResults.filter(
+                (result) =>
+                    result.status === 'rejected' ||
+                    !['ok', 'not found'].includes(result.value?.result),
+            );
+
+            if (cleanupFailures.length > 0) {
+                console.error(
+                    'No se pudieron limpiar algunas imágenes nuevas de Cloudinary',
+                );
+            }
+        }
 
         return res.status(500).json({
             message: 'Error interno al actualizar el producto',

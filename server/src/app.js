@@ -26,8 +26,45 @@ app.use((req, res) => {
 
 // Manejo general de errores
 app.use((err, req, res, next) => {
-    console.error('Error del servidor:', err);
+    if (
+        err.name === 'MulterError' ||
+        err.message.includes('Formato de imagen')
+    ) {
+        console.warn('Error al subir imágenes:', err.message);
+    } else {
+        console.error('Error del servidor:', err);
+    }
 
+    // Errores de Multer
+    if (err.name === 'MulterError') {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+            return res.status(400).json({
+                message: 'La imagen supera el tamaño máximo permitido de 5 MB',
+            });
+        }
+
+        if (err.code === 'LIMIT_FILE_COUNT') {
+            return res.status(400).json({
+                message: 'No se permiten más de 5 imágenes',
+            });
+        }
+
+        return res.status(400).json({
+            message: 'Error al subir las imágenes',
+        });
+    }
+
+    // Formato de imagen no permitido
+    if (
+        err.message ===
+        'Formato de imagen no permitido. Solo se aceptan JPG, PNG y WEBP'
+    ) {
+        return res.status(400).json({
+            message: err.message,
+        });
+    }
+
+    // Error general
     return res.status(500).json({
         message: 'Error interno del servidor',
     });
