@@ -1,14 +1,29 @@
 import { Routes, Route } from 'react-router-dom';
 
+import Navbar from './components/layouts/Navbar.jsx';
+import Footer from './components/layouts/Footer.jsx';
+
+import MainLayout from './components/layouts/MainLayout.jsx';
+
 import Home from './pages/public/Home.jsx';
 import Products from './pages/public/Products.jsx';
+import Contact from './pages/public/Contact.jsx';
 
 function App() {
     return (
-        <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/productos" element={<Products />} />
-        </Routes>
+        <>
+            <Navbar />
+
+            <MainLayout>
+                <Routes>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/productos" element={<Products />} />
+                    <Route path="/contacto" element={<Contact />} />
+                </Routes>
+            </MainLayout>
+
+            <Footer />
+        </>
     );
 }
 
