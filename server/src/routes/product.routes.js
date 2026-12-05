@@ -7,6 +7,7 @@ import {
     updateProduct,
     deleteProduct,
     activateProduct,
+    getProductById,
 } from '../controllers/product.controller.js';
 
 import {
@@ -52,5 +53,6 @@ router.patch(
 
 // Obtener todos los productos (panel de administración)
 router.get('/admin', authenticate, authorizeRoles('admin'), getAllProducts);
-
+// Obtener un producto por su ID (público)
+router.get('/:id', getProductById);
 export default router;

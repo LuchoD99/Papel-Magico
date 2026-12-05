@@ -126,6 +126,42 @@ export const getAllProducts = async (req, res) => {
     }
 };
 
+// Obtener un producto por su ID (público)
+export const getProductById = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Validar formato del ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: 'El ID del producto no es válido',
+            });
+        }
+
+        // Buscar producto activo
+        const product = await Product.findOne({
+            _id: id,
+            isActive: true,
+        }).populate('category', 'name');
+
+        if (!product) {
+            return res.status(404).json({
+                message: 'Producto no encontrado',
+            });
+        }
+
+        return res.status(200).json({
+            product,
+        });
+    } catch (error) {
+        console.error('Error al obtener el producto:', error);
+
+        return res.status(500).json({
+            message: 'Error al obtener el producto',
+        });
+    }
+};
+
 // Crear producto
 
 export const createProduct = async (req, res) => {
