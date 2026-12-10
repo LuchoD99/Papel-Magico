@@ -1,0 +1,32 @@
+.contact-page {
+    width: 100%;
+    padding: 64px 0 80px;
+}
+
+.contact-page__header {
+    max-width: 750px;
+    margin: 0 auto 56px;
+    text-align: center;
+}
+
+.contact-page__header span {
+    display: inline-block;
+    margin-bottom: 16px;
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.contact-page__header h1 {
+    margin-bottom: 20px;
+    color: #171717;
+    font-size: clamp(32px, 5vw, 44px);
+    line-height: 1.2;
+}
+
+.contact-page__header p {
+    color: #737373;
+    font-size: 16px;
+    line-height: 1.7;
+}

@@ -5,23 +5,50 @@
 
 .product-detail__content {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 56px;
     align-items: start;
 }
 
 .product-detail__gallery {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 16px;
 }
 
-.product-detail__image {
+.product-detail__main-image {
     width: 100%;
     aspect-ratio: 1 / 1;
-    object-fit: cover;
+    object-fit: contain;
     border-radius: 12px;
     background-color: #f5f5f5;
+}
+
+.product-detail__thumbnails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.product-detail__thumbnail {
+    width: 80px;
+    height: 80px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #f5f5f5;
+    cursor: pointer;
+}
+
+.product-detail__thumbnail img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.product-detail__thumbnail--active {
+    border: 2px solid var(--accent);
 }
 
 .product-detail__placeholder {
@@ -73,8 +100,60 @@
     }
 }
 
-@media (max-width: 480px) {
-    .product-detail__gallery {
-        grid-template-columns: 1fr;
-    }
+.product-detail__pricing {
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.product-detail__pricing-label {
+    display: block;
+    color: #777;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.product-detail__price {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text-h);
+    margin-bottom: 24px;
+}
+
+.product-detail__quote-button {
+    display: block;
+    width: 100%;
+    padding: 16px 24px;
+    margin-top: 24px;
+    border: none;
+    border-radius: 8px;
+    background-color: #222222;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.product-detail__quote-button:hover {
+    background-color: #444444;
+}
+
+.product-detail__back-button {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 14px 24px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: #222222;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.product-detail__back-button:hover {
+    background-color: #f5f5f5;
 }

@@ -102,7 +102,11 @@ function Products() {
                 {error && <p>{error}</p>}
 
                 {!loading && !error && filteredProducts.length === 0 && (
-                    <p>No hay productos disponibles por el momento.</p>
+                    <p>
+                        {search || selectedCategory
+                            ? 'No encontramos productos que coincidan con tu búsqueda.'
+                            : 'No hay productos disponibles por el momento.'}
+                    </p>
                 )}
 
                 {!loading && !error && filteredProducts.length > 0 && (

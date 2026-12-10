@@ -1,13 +1,21 @@
+import Container from '../../components/common/Container.jsx';
+import './Contact.css';
 function Contact() {
     return (
-        <main>
-            <h1>Contactanos</h1>
+        <section className="contact-page">
+            <Container>
+                <div className="contact-page__header">
+                    <span>CONTACTO</span>
 
-            <p>
-                ¿Tenés alguna consulta o necesitás un presupuesto? Estamos para
-                ayudarte.
-            </p>
-        </main>
+                    <h1>Hablemos de tu próximo proyecto</h1>
+
+                    <p>
+                        ¿Tenés alguna consulta o necesitás un presupuesto?
+                        Estamos para ayudarte.
+                    </p>
+                </div>
+            </Container>
+        </section>
     );
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 
 import { getProductById } from '../../services/product.service.js';
 import Container from '../../components/common/Container.jsx';
@@ -12,7 +12,7 @@ function ProductDetail() {
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-
+    const [selectedImageIndex, setSelectedImageIndex] = useState(0);
     useEffect(() => {
         const fetchProduct = async () => {
             try {
@@ -20,7 +20,9 @@ function ProductDetail() {
                 setError('');
 
                 const data = await getProductById(id);
+                setSelectedImageIndex(0);
                 setProduct(data.product);
+                console.log('Tipo de precio:', data.product.pricingType);
             } catch (error) {
                 console.error('Error al obtener el producto:', error);
                 setError('No se pudo cargar el producto.');
@@ -62,14 +64,39 @@ function ProductDetail() {
                 <div className="product-detail__content">
                     <div className="product-detail__gallery">
                         {product.images?.length > 0 ? (
-                            product.images.map((image, index) => (
+                            <>
                                 <img
-                                    key={image.publicId || index}
-                                    src={image.url}
-                                    alt={`${product.name} - imagen ${index + 1}`}
-                                    className="product-detail__image"
+                                    src={
+                                        product.images[selectedImageIndex]
+                                            ?.url || product.images[0].url
+                                    }
+                                    alt={product.name}
+                                    className="product-detail__main-image"
                                 />
-                            ))
+
+                                <div className="product-detail__thumbnails">
+                                    {product.images.map((image, index) => (
+                                        <button
+                                            key={image.publicId || index}
+                                            type="button"
+                                            className={`product-detail__thumbnail ${
+                                                selectedImageIndex === index
+                                                    ? 'product-detail__thumbnail--active'
+                                                    : ''
+                                            }`}
+                                            onClick={() =>
+                                                setSelectedImageIndex(index)
+                                            }
+                                            aria-label={`Ver imagen ${index + 1}`}
+                                        >
+                                            <img
+                                                src={image.url}
+                                                alt={`${product.name} - miniatura ${index + 1}`}
+                                            />
+                                        </button>
+                                    ))}
+                                </div>
+                            </>
                         ) : (
                             <div className="product-detail__placeholder">
                                 <p>Imagen próximamente</p>
@@ -90,11 +117,39 @@ function ProductDetail() {
                             {product.description}
                         </p>
 
-                        <p className="product-detail__price">
-                            {product.pricingType === 'fixed'
-                                ? `$${product.price}`
-                                : 'Consultar precio'}
-                        </p>
+                        <div className="product-detail__pricing">
+                            <span className="product-detail__pricing-label">
+                                {product.pricingType === 'fixed'
+                                    ? 'Precio'
+                                    : 'Presupuesto personalizado'}
+                            </span>
+
+                            <p className="product-detail__price">
+                                {product.pricingType === 'fixed'
+                                    ? `$${Number(product.price).toLocaleString('es-AR')}`
+                                    : 'Consultar precio'}
+                            </p>
+                        </div>
+
+                        {product.pricingType === 'quote' && (
+                            <button
+                                type="button"
+                                className="product-detail__quote-button"
+                                onClick={() =>
+                                    alert(
+                                        'Próximamente podrás solicitar tu presupuesto.',
+                                    )
+                                }
+                            >
+                                Solicitar presupuesto
+                            </button>
+                        )}
+                        <Link
+                            to="/productos"
+                            className="product-detail__back-button"
+                        >
+                            Volver a productos
+                        </Link>
                     </div>
                 </div>
             </Container>
