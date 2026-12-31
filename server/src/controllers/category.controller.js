@@ -17,6 +17,24 @@ export const getCategories = async (req, res) => {
         });
     }
 };
+// Obtener todas las categorías (solo administración)
+export const getAllCategories = async (req, res) => {
+    try {
+        const categories = await Category.find().sort({
+            name: 1,
+        });
+
+        return res.status(200).json({
+            categories,
+        });
+    } catch (error) {
+        console.error('Error al obtener todas las categorías:', error);
+
+        return res.status(500).json({
+            message: 'Error al obtener las categorías',
+        });
+    }
+};
 
 // Crear categoría
 export const createCategory = async (req, res) => {

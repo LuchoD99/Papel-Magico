@@ -1,0 +1,270 @@
+.categories-admin {
+    width: 100%;
+    padding: 48px 0 80px;
+}
+
+/* Encabezado */
+
+.categories-admin__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 40px;
+}
+
+.categories-admin__header span {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+.categories-admin__header h1 {
+    margin-bottom: 12px;
+    color: #08060d;
+    font-size: 36px;
+}
+
+.categories-admin__header p {
+    color: #6b6375;
+    font-size: 15px;
+}
+
+.categories-admin__back {
+    padding: 12px 20px;
+    border: 1px solid #e5e4e7;
+    border-radius: 8px;
+    color: #08060d;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background 0.2s ease;
+}
+
+.categories-admin__back:hover {
+    background: #f4f3f7;
+}
+
+/* Contenido principal */
+
+.categories-admin__content {
+    padding: 32px;
+    border: 1px solid #e5e4e7;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.categories-admin__content h2 {
+    margin-bottom: 24px;
+    color: #08060d;
+    font-size: 21px;
+    font-weight: 600;
+}
+
+.categories-admin__content p {
+    color: #6b6375;
+    font-size: 14px;
+}
+
+/* Formularios */
+
+.categories-admin__form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 600px;
+    padding: 28px;
+    border: 1px solid #e5e4e7;
+    border-radius: 10px;
+    background: #fafafa;
+}
+
+.categories-admin__field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.categories-admin__field label {
+    color: #08060d;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.categories-admin__field input,
+.categories-admin__field textarea {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #e5e4e7;
+    border-radius: 8px;
+    background: #fff;
+    color: #08060d;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.categories-admin__field input:focus,
+.categories-admin__field textarea:focus {
+    border-color: #2563eb;
+}
+
+.categories-admin__field textarea {
+    resize: vertical;
+}
+
+/* Botones del formulario */
+
+.categories-admin__form button {
+    align-self: flex-start;
+    padding: 12px 22px;
+    border: 1px solid #171717;
+    border-radius: 8px;
+    background: #171717;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.categories-admin__form button:hover {
+    background: #333;
+}
+
+.categories-admin__form button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Mensajes */
+
+.categories-admin__error {
+    color: #dc2626 !important;
+    font-size: 14px;
+}
+
+.categories-admin__success {
+    margin-bottom: 20px;
+    color: #15803d !important;
+    font-size: 14px;
+}
+
+/* Categorías registradas */
+
+.categories-admin__registered {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid #e5e4e7;
+}
+
+.categories-admin__registered ul {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0;
+    margin-top: 24px;
+    list-style: none;
+}
+
+.categories-admin__registered li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 22px;
+    border: 1px solid #e5e4e7;
+    border-radius: 10px;
+    background: #fff;
+    transition: border-color 0.2s ease;
+}
+
+.categories-admin__registered li:hover {
+    border-color: #c8c7cc;
+}
+
+.categories-admin__registered li strong {
+    color: #08060d;
+    font-size: 16px;
+}
+
+.categories-admin__registered li p {
+    margin-top: 6px;
+    color: #6b6375;
+    font-size: 14px;
+}
+
+.categories-admin__registered li span {
+    display: inline-block;
+    margin-top: 10px;
+    color: #15803d;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Acciones */
+
+.categories-admin__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.categories-admin__actions button {
+    padding: 10px 16px;
+    border: 1px solid #e5e4e7;
+    border-radius: 7px;
+    background: #fff;
+    color: #08060d;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.categories-admin__form button + button {
+    margin-left: 10px;
+}
+.categories-admin__actions button:hover {
+    background: #f4f3f7;
+    border-color: #c8c7cc;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .categories-admin__content {
+        padding: 22px;
+    }
+
+    .categories-admin__form {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 600px) {
+    .categories-admin {
+        padding-top: 32px;
+    }
+
+    .categories-admin__header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .categories-admin__header h1 {
+        font-size: 30px;
+    }
+
+    .categories-admin__registered li {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .categories-admin__actions {
+        width: 100%;
+    }
+}

@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import {
     getCategories,
+    getAllCategories,
     createCategory,
     updateCategory,
     deleteCategory,
@@ -17,7 +18,8 @@ const router = Router();
 
 // Obtener categorías (público)
 router.get('/', getCategories);
-
+// Obtener todas las categorías (solo admin)
+router.get('/admin', authenticate, authorizeRoles('admin'), getAllCategories);
 // Crear categoría (solo admin)
 router.post('/', authenticate, authorizeRoles('admin'), createCategory);
 
